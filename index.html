@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>WhisperAI - Speech to Text</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :        :root {
+            --murrey: #c77dff; /* Changed to a nice purple to match the sky */
+            --murrey-dark: #9d4edd;
+            --murrey-light: rgba(199, 125, 255, 0.1);
+            --alabaster: #1A1A1A;
+            --glass-bg: rgba(10, 10, 15, 0.6); /* Darker glass */
+            --glass-border: rgba(255, 255, 255, 0.15); /* Subtle white border */
+            --text-main: #FFFFFF; /* White text */
+            --text-muted: #A0A0A0; /* Light gray text */
+            --danger: #ef4444;
+            --success: #10b981;
+            --shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+                body {
+            font-family: 'Inter', sans-serif;
+            
+            /* --- NEW BACKGROUND CODE --- */
+            background-image: url('bg.jpg'); 
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            /* --------------------------- */
+            
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        /* Animated background blobs */
+        .bg-blob {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.35;
+            pointer-events: none;
+            z-index: 0;
+            animation: blobFloat 8s ease-in-out infinite alternate;
+        }
+        .bg-blob-1 { width: 500px; height: 500px; background: radial-gradient(circle, #8B004A, transparent); top: -100px; left: -100px; }
+        .bg-blob-2 { width: 400px; height: 400px; background: radial-gradient(circle, #c77dff, transparent); bottom: -80px; right: -80px; animation-delay: -3s; }
+        .bg-blob-3 { width: 300px; height: 300px; background: radial-gradient(circle, #f48c06, transparent); top: 40%; left: 60%; animation-delay: -5s; }
+
+        @keyframes blobFloat {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(30px, 20px) scale(1.08); }
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Support Banner */
+        .banner {
+            background: rgba(239,68,68,0.9);
+            color: white;
+            padding: 14px 20px;
+            border-radius: 16px;
+            margin-bottom: 20px;
+            font-weight: 500;
+            display: none;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        /* Main Card */
+        .main-card {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 32px;
+            padding: 36px 40px;
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            box-shadow: var(--shadow), inset 0 2px 2px rgba(255,255,255,0.8);
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .logo-icon {
+            width: 52px; height: 52px;
+            background: var(--murrey);
+            border-radius: 16px;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 8px 20px rgba(139,0,74,0.35), inset 0 1px 0 rgba(255,255,255,0.25);
+        }
+
+        .logo-icon svg { width: 26px; height: 26px; stroke: white; stroke-width: 2; fill: none; }
+
+        .logo-text {
+            font-size: 28px;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            color: var(--murrey);
+        }
+        .logo-text span { color: var(--text-main); font-weight: 400; }
+
+        .header-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+        .header-btn {
+            background: rgba(255,255,255,0.75);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            padding: 10px 18px;
+            border-radius: 14px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 500;
+            font-size: 14px;
+            cursor: pointer;
+            outline: none;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            transition: all 0.2s;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .header-btn:hover { background: #fff; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .header-btn svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 2; fill: none; }
+
+        select.header-btn {
+            appearance: none;
+            padding-right: 36px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            cursor: pointer;
+        }
+        select.header-btn option { background: #fff; color: #1A1A1A; }
+
+        /* Dashboard top */
+        .dashboard-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+
+        .status-wrapper {
+            display: flex; align-items: center; gap: 10px;
+            background: rgba(255,255,255,0.55);
+            padding: 8px 16px; border-radius: 20px;
+            border: 1px solid rgba(255,255,255,0.7);
+        }
+
+        .status-dot {
+            width: 10px; height: 10px;
+            border-radius: 50%;
+            background: #cbd5e1;
+            transition: all 0.3s;
+            flex-shrink: 0;
+        }
+        .status-dot.active { background: var(--murrey); animation: pulse 1.5s infinite; }
+        .status-dot.done { background: var(--success); }
+        .status-dot.error-state { background: var(--danger); }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(139,0,74,0.5); }
+            70% { box-shadow: 0 0 0 8px rgba(139,0,74,0); }
+            100% { box-shadow: 0 0 0 0 rgba(139,0,74,0); }
+        }
+
+        .status-text { font-size: 13px; font-weight: 600; color: var(--text-muted); white-space: nowrap; }
+
+        .visualizer-container {
+            flex-grow: 1;
+            height: 38px;
+            display: flex; align-items: center; justify-content: center;
+            padding: 0 20px;
+        }
+
+        canvas#visualizerCanvas {
+            width: 100%; max-width: 280px; height: 100%;
+            border-radius: 8px;
+        }
+
+        .timer-wrapper { text-align: right; }
+        .timer {
+            font-size: 38px;
+            font-weight: 300;
+            color: var(--murrey);
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: 0.02em;
+        }
+        .timer-label { font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 3px; }
+
+        /* Output */
+        .output-area {
+            background: rgba(255,255,255,0.65);
+            border: 1px solid rgba(255,255,255,0.85);
+            border-radius: 20px;
+            padding: 28px;
+            height: 280px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            font-size: 17px;
+            line-height: 1.75;
+            color: var(--text-main);
+            scroll-behavior: smooth;
+            box-shadow: inset 0 2px 8px rgba(0,0,0,0.03);
+        }
+        .output-area::-webkit-scrollbar { width: 5px; }
+        .output-area::-webkit-scrollbar-track { background: transparent; }
+        .output-area::-webkit-scrollbar-thumb { background: rgba(139,0,74,0.2); border-radius: 4px; }
+
+        .placeholder { color: #aab0bd; font-style: italic; text-align: center; padding-top: 90px; font-size: 16px; }
+
+        #interimOutput { color: var(--murrey); opacity: 0.65; font-style: italic; }
+
+        .chunk { display: inline; }
+        .chunk:hover { background: rgba(139,0,74,0.08); border-radius: 3px; cursor: default; }
+
+        /* Controls */
+        .control-matrix {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255,255,255,0.45);
+            padding: 20px 24px;
+            border-radius: 24px;
+            border: 1px solid rgba(255,255,255,0.65);
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        /* Record Button */
+        .record-btn {
+            width: 76px; height: 76px;
+            border-radius: 50%;
+            border: none;
+            background: var(--murrey);
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            position: relative;
+            transform: translateY(0);
+            transition: transform 0.15s cubic-bezier(0.4,0,0.2,1), box-shadow 0.15s;
+            box-shadow: 0 7px 0 var(--murrey-dark), 0 12px 18px rgba(139,0,74,0.3), inset 0 2px 2px rgba(255,255,255,0.25);
+            flex-shrink: 0;
+        }
+        .record-btn:hover { box-shadow: 0 9px 0 var(--murrey-dark), 0 16px 24px rgba(139,0,74,0.4), inset 0 2px 2px rgba(255,255,255,0.25); }
+        .record-btn:active, .record-btn.recording {
+            transform: translateY(7px);
+            box-shadow: 0 0 0 var(--murrey-dark), 0 4px 10px rgba(139,0,74,0.2), inset 0 3px 4px rgba(0,0,0,0.2);
+        }
+        .record-btn.btn-disabled { opacity: 0.5; pointer-events: none; }
+
+        .record-btn svg { width: 30px; height: 30px; stroke: white; stroke-width: 2; fill: none; transition: all 0.25s; }
+
+        /* Mic → Stop icon transition */
+        .mic-icon { display: block; }
+        .stop-icon { display: none; }
+        .record-btn.recording .mic-icon { display: none; }
+        .record-btn.recording .stop-icon { display: block; }
+
+        /* Action buttons */
+        .actions-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .action-btn {
+            padding: 11px 16px;
+            border-radius: 14px;
+            border: 1px solid rgba(255,255,255,0.85);
+            background: rgba(255,255,255,0.75);
+            color: var(--text-main);
+            font-family: 'Inter', sans-serif;
+            font-size: 13px; font-weight: 600;
+            cursor: pointer;
+            display: flex; align-items: center; gap: 7px;
+            transition: all 0.2s;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+        }
+        .action-btn:hover:not(:disabled) { background: #fff; transform: translateY(-1px); box-shadow: 0 5px 12px rgba(0,0,0,0.08); color: var(--murrey); }
+        .action-btn svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 2; fill: none; }
+        .action-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+        .action-btn.danger { color: var(--danger); }
+        .action-btn.danger svg { stroke: var(--danger); }
+        .action-btn.danger:hover:not(:disabled) { color: var(--danger); background: rgba(239,68,68,0.08); }
+
+        /* Stats */
+        .stats { display: flex; gap: 12px; margin-top: 18px; justify-content: center; flex-wrap: wrap; }
+        .stat-badge {
+            background: rgba(255,255,255,0.65);
+            padding: 7px 14px; border-radius: 10px;
+            font-size: 12px; font-weight: 500;
+            color: var(--text-muted);
+            border: 1px solid rgba(255,255,255,0.6);
+        }
+        .stat-badge strong { color: var(--murrey); font-weight: 700; }
+
+        /* History Modal */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.35);
+            backdrop-filter: blur(6px);
+            z-index: 100;
+            visibility: hidden; opacity: 0;
+            transition: opacity 0.3s, visibility 0.3s;
+            display: flex; align-items: center; justify-content: center;
+        }
+        .modal-overlay.show { visibility: visible; opacity: 1; }
+
+        .modal {
+            background: rgba(242,239,231,0.95);
+            border: 1px solid var(--glass-border);
+            padding: 28px;
+            border-radius: 24px;
+            width: 90%; max-width: 580px;
+            max-height: 78vh;
+            overflow-y: auto;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.2);
+            transform: scale(0.97) translateY(8px);
+            transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+        }
+        .modal-overlay.show .modal { transform: scale(1) translateY(0); }
+
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+        .modal-title { font-size: 20px; font-weight: 700; color: var(--murrey); }
+        .close-btn { background: none; border: none; font-size: 22px; cursor: pointer; color: var(--text-muted); width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; }
+        .close-btn:hover { background: rgba(0,0,0,0.06); }
+
+        .history-item {
+            background: rgba(255,255,255,0.8);
+            padding: 14px 16px;
+            border-radius: 14px;
+            margin-bottom: 10px;
+            border: 1px solid rgba(255,255,255,0.9);
+        }
+        .history-date { font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 6px; }
+        .history-text {
+            font-size: 13px; color: var(--text-main);
+            display: -webkit-box; -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical; overflow: hidden;
+            margin-bottom: 10px; line-height: 1.5;
+        }
+        .history-actions { display: flex; gap: 8px; }
+        .history-empty { text-align: center; color: var(--text-muted); padding: 24px; font-size: 14px; }
+
+        /* Toast */
+        .toast {
+            position: fixed; bottom: 36px; left: 50%;
+            transform: translateX(-50%) translateY(80px);
+            background: var(--murrey); color: white;
+            padding: 12px 24px; border-radius: 100px;
+            font-size: 13px; font-weight: 600;
+            box-shadow: 0 8px 24px rgba(139,0,74,0.3);
+            z-index: 200;
+            opacity: 0;
+            transition: transform 0.35s cubic-bezier(0.4,0,0.2,1), opacity 0.35s;
+            pointer-events: none;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+        .toast.error { background: var(--danger); box-shadow: 0 8px 24px rgba(239,68,68,0.3); }
+
+        @media (max-width: 640px) {
+            .main-card { padding: 22px 18px; border-radius: 24px; }
+            .logo-text { font-size: 22px; }
+            .timer { font-size: 30px; }
+            .header { flex-direction: column; align-items: stretch; }
+            .header-actions { flex-direction: row; flex-wrap: wrap; }
+            .control-matrix { flex-direction: column; align-items: center; padding: 20px; }
+            .actions-group { justify-content: center; }
+            .visualizer-container { display: none; }
+            .output-area { height: 220px; font-size: 15px; padding: 20px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .bg-blob, .status-dot.active { animation: none; }
+            * { transition-duration: 0.01ms !important; }
+        }
+                .bg-blob { display: none; }
+
+    </style>
+</head>
+<body>
+
+    <!-- Animated background -->
+    <div class="bg-blob bg-blob-1"></div>
+    <div class="bg-blob bg-blob-2"></div>
+    <div class="bg-blob bg-blob-3"></div>
+
+    <div class="container">
+        <div class="banner" id="supportBanner">
+            ⚠️ Speech recognition isn't supported in this browser. Please use Chrome, Edge, or Safari.
+        </div>
+
+        <div class="main-card">
+
+            <!-- Header -->
+            <div class="header">
+                <div class="logo">
+                    <div class="logo-icon">
+                        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                            <line x1="12" x2="12" y1="19" y2="22"/>
+                        </svg>
+                    </div>
+                    <div class="logo-text">Whisper<span>AI</span></div>
+                </div>
+                <div class="header-actions">
+                    <button class="header-btn" id="historyBtn">
+                        <svg viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                            <path d="M3 3v5h5"/>
+                            <path d="M12 7v5l4 2"/>
+                        </svg>
+                        History
+                    </button>
+                                        <select class="header-btn" id="bgSelect" title="Change Background">
+                        <option value="bg.jpg">Background 1 (bg.jpg)</option>
+                        <option value="1.png">Background 2 (1.png)</option>
+                        <option value="b.jpg">Background 3 (b.jpg)</option>
+                        <option value="bh.jpg">Background 4 (bh.jpg)</option>
+                        <option value="h.jpg">Background 5 (h.jpg)</option>
+                    </select>
+
+                    <select class="header-btn" id="langSelect">
+                        <option value="en-US">English (US)</option>
+                        <option value="en-GB">English (UK)</option>
+                        <option value="hi-IN">Hindi</option>
+                        <option value="ur-PK">Urdu</option>
+                        <option value="es-ES">Spanish</option>
+                        <option value="fr-FR">French</option>
+                        <option value="de-DE">German</option>
+                        <option value="ar-SA">Arabic</option>
+                        <option value="zh-CN">Chinese</option>
+                        <option value="ja-JP">Japanese</option>
+                        <option value="ko-KR">Korean</option>
+                        <option value="pt-BR">Portuguese</option>
+                        <option value="ru-RU">Russian</option>
+                        <option value="bn-IN">Bengali</option>
+                        <option value="ta-IN">Tamil</option>
+                        <option value="te-IN">Telugu</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Dashboard Top -->
+            <div class="dashboard-top">
+                <div class="status-wrapper">
+                    <div class="status-dot" id="statusDot"></div>
+                    <span class="status-text" id="statusText">Ready to transcribe</span>
+                </div>
+                <div class="visualizer-container">
+                    <canvas id="visualizerCanvas"></canvas>
+                </div>
+                <div class="timer-wrapper">
+                    <div class="timer" id="timer">00:00</div>
+                    <div class="timer-label">Duration</div>
+                </div>
+            </div>
+
+            <!-- Output -->
+            <div class="output-area" id="outputArea">
+                <div class="placeholder" id="placeholder">Your transcription will appear here...</div>
+                <div id="finalOutput"></div>
+                <span id="interimOutput"></span>
+            </div>
+
+            <!-- Controls -->
+            <div class="control-matrix">
+                <button class="record-btn" id="recordBtn" title="Start recording">
+                    <!-- Mic icon -->
+                    <svg class="mic-icon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                        <line x1="12" x2="12" y1="19" y2="22"/>
+                    </svg>
+                    <!-- Stop icon -->
+                    <svg class="stop-icon" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="3" width="18" height="18" rx="3"/>
+                    </svg>
+                </button>
+
+                <div class="actions-group">
+                    <button class="action-btn" id="copyBtn" disabled>
+                        <svg viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                        Copy
+                    </button>
+                    <button class="action-btn" id="downloadTxtBtn" disabled>
+                        <svg viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+                        TXT
+                    </button>
+                    <button class="action-btn" id="downloadSrtBtn" disabled>
+                        <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                        SRT
+                    </button>
+                    <button class="action-btn danger" id="clearBtn" disabled>
+                        <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                        Clear
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats -->
+            <div class="stats" id="stats" style="display:none;">
+                <div class="stat-badge">Words: <strong id="wordCount">0</strong></div>
+                <div class="stat-badge">Chars: <strong id="charCount">0</strong></div>
+                <div class="stat-badge">Sentences: <strong id="sentenceCount">0</strong></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Modal -->
+    <div class="modal-overlay" id="historyModal">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">Session History</div>
+                <button class="close-btn" id="closeHistoryBtn">&times;</button>
+            </div>
+            <div id="historyList"></div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+            <script>
+    (function () {
+        // ─── DOM refs ──────────────────────────────────────────────────
+        const recordBtn       = document.getElementById('recordBtn');
+        const statusDot       = document.getElementById('statusDot');
+        const statusText      = document.getElementById('statusText');
+        const timerEl         = document.getElementById('timer');
+        const outputArea      = document.getElementById('outputArea');
+        const placeholder     = document.getElementById('placeholder');
+        const finalOutput     = document.getElementById('finalOutput');
+        const interimOutput   = document.getElementById('interimOutput');
+        const wordCount       = document.getElementById('wordCount');
+        const charCount       = document.getElementById('charCount');
+        const sentenceCount   = document.getElementById('sentenceCount');
+        const statsEl         = document.getElementById('stats');
+        const copyBtn         = document.getElementById('copyBtn');
+        const downloadTxtBtn  = document.getElementById('downloadTxtBtn');
+        const downloadSrtBtn  = document.getElementById('downloadSrtBtn');
+        const clearBtn        = document.getElementById('clearBtn');
+                const langSelect      = document.getElementById('langSelect');
+        const bgSelect        = document.getElementById('bgSelect'); // <-- ADD THIS LINE
+        const toastEl         = document.getElementById('toast');
+
+        const canvas          = document.getElementById('visualizerCanvas');
+        const canvasCtx       = canvas.getContext('2d');
+        const supportBanner   = document.getElementById('supportBanner');
+        const historyBtn      = document.getElementById('historyBtn');
+        const historyModal    = document.getElementById('historyModal');
+        const closeHistoryBtn = document.getElementById('closeHistoryBtn');
+        const historyList     = document.getElementById('historyList');
+
+        // ─── State ────────────────────────────────────────────────────
+        let isRecording        = false;
+        let isToggling         = false;       
+        let recognition        = null;
+        let timerInterval      = null;
+        let seconds            = 0;
+        let fullTranscriptText = '';
+        let srtSegments        = [];
+        let currentSegStartMs  = 0;
+        let recordingStartTime = 0;
+        let toastTimer         = null;
+        let fakeVizInterval    = null;
+
+        // ─── Browser support ──────────────────────────────────────────
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        if (!SpeechRecognition) {
+            supportBanner.style.display = 'block';
+            recordBtn.classList.add('btn-disabled');
+        } else {
+            recognition = new SpeechRecognition();
+            
+            // MAGIC FIX: Setting continuous to FALSE stops Android from echoing words
+            // The onend function below will automatically restart it so it feels continuous
+            recognition.continuous     = false; 
+            recognition.interimResults = true;
+            
+            setupRecognitionHandlers();
+        }
+
+        // ─── Toast ────────────────────────────────────────────────────
+        function showToast(msg, isError = false) {
+            if (toastTimer) clearTimeout(toastTimer);
+            toastEl.textContent = msg;
+            toastEl.className = `toast${isError ? ' error' : ''} show`;
+            toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3000);
+        }
+
+        // ─── Timer ────────────────────────────────────────────────────
+        function startTimer() {
+            clearInterval(timerInterval);   
+            seconds = 0;
+            timerEl.textContent = '00:00';
+            recordingStartTime = Date.now();
+            currentSegStartMs = 0;
+            timerInterval = setInterval(() => {
+                seconds++;
+                const m = String(Math.floor(seconds / 60)).padStart(2, '0');
+                const s = String(seconds % 60).padStart(2, '0');
+                timerEl.textContent = `${m}:${s}`;
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+
+        // ─── FAKE VISUALIZER (Crash-proof) ────────────────────────────
+        function startVisualizer() {
+            stopVisualizer();
+            
+            fakeVizInterval = setInterval(() => {
+                if (!isRecording) return;
+                
+                canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+                const barCount = 35;
+                const barW = (canvas.width / barCount);
+                let x = 0;
+                
+                for (let i = 0; i < barCount; i++) {
+                    const height = Math.random() * (canvas.height * 0.8) + 4;
+                    const alpha = 0.3 + (height / canvas.height) * 0.7;
+                    
+                    canvasCtx.fillStyle = `rgba(139, 0, 74, ${alpha})`;
+                    canvasCtx.fillRect(x, canvas.height - height, barW - 1.5, height);
+                    x += barW;
+                }
+            }, 80);
+        }
+
+        function stopVisualizer() {
+            clearInterval(fakeVizInterval);
+            canvasCtx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // ─── SRT helper ───────────────────────────────────────────────
+        function formatTimeMs(totalMs) {
+            const pad  = (n, z = 2) => ('00' + n).slice(-z);
+            const ms   = totalMs % 1000;
+            const s    = Math.floor((totalMs / 1000) % 60);
+            const m    = Math.floor((totalMs / 60000) % 60);
+            const h    = Math.floor(totalMs / 3600000);
+            return `${pad(h)}:${pad(m)}:${pad(s)},${pad(ms, 3)}`;
+        }
+
+        // ─── Stats ────────────────────────────────────────────────────
+        function updateStats() {
+            const hasText = fullTranscriptText.trim() || interimOutput.textContent.trim();
+            if (!hasText) {
+                statsEl.style.display = 'none';
+                copyBtn.disabled = downloadTxtBtn.disabled = downloadSrtBtn.disabled = clearBtn.disabled = true;
+                return;
+            }
+            const active = fullTranscriptText + interimOutput.textContent;
+            const lang   = langSelect.value;
+
+            if (lang.startsWith('zh') || lang.startsWith('ja')) {
+                wordCount.textContent = active.replace(/\s+/g, '').length;
+            } else {
+                wordCount.textContent = active.trim().split(/\s+/).filter(w => w.length > 0).length;
+            }
+            charCount.textContent     = active.length;
+            sentenceCount.textContent = active.split(/[.?!]+/).filter(s => s.trim().length > 0).length;
+
+            statsEl.style.display = 'flex';
+            copyBtn.disabled = downloadTxtBtn.disabled = downloadSrtBtn.disabled = clearBtn.disabled = false;
+        }
+
+        function scrollSmart() {
+            const nearBottom = outputArea.scrollHeight - outputArea.clientHeight <= outputArea.scrollTop + 70;
+            if (nearBottom) outputArea.scrollTop = outputArea.scrollHeight;
+        }
+
+        // ─── Speech Recognition handlers ─────────────────────────────
+        function setupRecognitionHandlers() {
+            recognition.onstart = () => {
+                // Only run this UI setup if this is the FIRST start (not an auto-restart)
+                if (!isRecording) {
+                    isRecording = true;
+                    isToggling  = false;
+                    recordBtn.classList.add('recording');
+                    statusDot.className  = 'status-dot active';
+                    statusText.textContent = 'Listening...';
+                    langSelect.disabled  = true;
+                    placeholder.style.display = 'none';
+                    startTimer();
+                    startVisualizer();
+                }
+            };
+
+            recognition.onresult = (event) => {
+                let interim = '';
+                
+                // Since continuous = false, event.results only ever contains the CURRENT clean phrase
+                for (let i = 0; i < event.results.length; i++) {
+                    const transcript = event.results[i][0].transcript;
+                    
+                    if (event.results[i].isFinal) {
+                        fullTranscriptText += transcript + ' ';
+                        
+                        finalOutput.textContent = fullTranscriptText;
+                        interimOutput.textContent = ''; // Clear interim
+
+                        const endMs = Date.now() - recordingStartTime;
+                        srtSegments.push({
+                            id:    srtSegments.length + 1,
+                            start: currentSegStartMs,
+                            end:   endMs,
+                            text:  transcript.trim()
+                        });
+                        currentSegStartMs = endMs + 10;
+                    } else {
+                        interim += transcript;
+                    }
+                }
+                interimOutput.textContent = interim;
+                updateStats();
+                scrollSmart();
+            };
+
+            recognition.onerror = (event) => {
+                // Ignore silent drops so it can restart smoothly
+                if (event.error === 'no-speech' || event.error === 'aborted') return;
+                
+                isToggling = false;
+                if (event.error === 'not-allowed') {
+                    showToast('Microphone access denied.', true);
+                    hardStop();
+                } else if (event.error === 'network') {
+                    showToast('Network error — internet is required.', true);
+                    hardStop();
+                } else if (event.error === 'audio-capture') {
+                    showToast('No microphone found.', true);
+                    hardStop();
+                } 
+            };
+
+            recognition.onend = () => {
+                // Because continuous = false, the engine stops when you pause.
+                // This instantly restarts it so it feels continuous, but clears the buggy buffer!
+                if (isRecording) {
+                    try {
+                        recognition.start();
+                    } catch (e) {
+                        setTimeout(() => {
+                            if (isRecording) {
+                                try { recognition.start(); } catch (err) {}
+                            }
+                        }, 50);
+                    }
+                }
+            };
+        }
+
+        // ─── Hard stop (clean full reset) ────────────────────────────
+        function hardStop() {
+            isRecording = false;
+            isToggling  = false;
+            stopTimer();
+            stopVisualizer();
+            recordBtn.classList.remove('recording');
+            langSelect.disabled = false;
+
+            const hasText = fullTranscriptText.trim() || interimOutput.textContent.trim();
+            statusDot.className = hasText ? 'status-dot done' : 'status-dot';
+            statusText.textContent = hasText ? 'Done' : 'Ready to transcribe';
+
+            if (!hasText) placeholder.style.display = 'block';
+        }
+
+        // ─── Record button ────────────────────────────────────────────
+        recordBtn.addEventListener('click', () => {
+            if (isToggling) return;
+            isToggling = true;
+
+            if (isRecording) {
+                // Prevent onend from automatically restarting
+                isRecording = false; 
+                try { recognition.stop(); } catch(_) {}
+                hardStop();
+                isToggling = false;
+            } else {
+                if (!navigator.onLine) {
+                    showToast('Internet connection required.', true);
+                    isToggling = false;
+                    return;
+                }
+                
+                recognition.lang = langSelect.value;
+                try {
+                    recognition.start();
+                } catch (e) {
+                    console.error('recognition.start failed:', e);
+                    isToggling = false;
+                }
+            }
+        });
+
+        // ─── Copy ─────────────────────────────────────────────────────
+        copyBtn.addEventListener('click', () => {
+            const text = (fullTranscriptText + interimOutput.textContent).trim();
+            navigator.clipboard.writeText(text)
+                .then(() => showToast('Copied to clipboard!'))
+                .catch(() => showToast('Copy failed. Try manually selecting text.', true));
+        });
+
+        // ─── Download TXT ─────────────────────────────────────────────
+        downloadTxtBtn.addEventListener('click', () => {
+            const text = (fullTranscriptText + interimOutput.textContent).trim();
+            const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+            const url  = URL.createObjectURL(blob);
+            const a    = document.createElement('a');
+            a.href = url; a.download = `Transcription_${Date.now()}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+            saveToHistory();
+            showToast('TXT saved!');
+        });
+
+        // ─── Download SRT ─────────────────────────────────────────────
+        downloadSrtBtn.addEventListener('click', () => {
+            if (srtSegments.length === 0) {
+                showToast('No timing data for SRT yet.', true);
+                return;
+            }
+            let srtContent = '';
+            srtSegments.forEach(seg => {
+                srtContent += `${seg.id}\n${formatTimeMs(seg.start)} --> ${formatTimeMs(seg.end)}\n${seg.text}\n\n`;
+            });
+            const blob = new Blob([srtContent], { type: 'text/plain;charset=utf-8' });
+            const url  = URL.createObjectURL(blob);
+            const a    = document.createElement('a');
+            a.href = url; a.download = `Transcription_${Date.now()}.srt`;
+            a.click();
+            URL.revokeObjectURL(url);
+            saveToHistory();
+            showToast('SRT saved!');
+        });
+
+        // ─── Clear ────────────────────────────────────────────────────
+        clearBtn.addEventListener('click', () => {
+            if (isRecording) {
+                isRecording = false;
+                try { recognition.stop(); } catch(_) {}
+                hardStop();
+            }
+            if (fullTranscriptText.trim()) saveToHistory();
+
+            fullTranscriptText = '';
+            finalOutput.innerHTML = '';
+            interimOutput.textContent = '';
+            srtSegments = [];
+            currentSegStartMs = 0;
+            seconds = 0;
+
+            timerEl.textContent = '00:00';
+            statusDot.className = 'status-dot';
+            statusText.textContent = 'Ready to transcribe';
+            placeholder.style.display = 'block';
+            updateStats();
+            showToast('Cleared & auto-saved to history');
+        });
+
+        // ─── History ──────────────────────────────────────────────────
+        function saveToHistory() {
+            if (!fullTranscriptText.trim()) return;
+            try {
+                const history = JSON.parse(localStorage.getItem('whisperAI_history') || '[]');
+                history.unshift({
+                    id:   Date.now(),
+                    date: new Date().toLocaleString(),
+                    text: fullTranscriptText.trim(),
+                    srt:  srtSegments,
+                    lang: langSelect.options[langSelect.selectedIndex].text
+                });
+                if (history.length > 10) history.pop();
+                localStorage.setItem('whisperAI_history', JSON.stringify(history));
+            } catch (e) {}
+        }
+
+        function renderHistory() {
+            let history = [];
+            try {
+                history = JSON.parse(localStorage.getItem('whisperAI_history') || '[]');
+            } catch (_) {}
+
+            historyList.innerHTML = '';
+
+            if (history.length === 0) {
+                const empty = document.createElement('div');
+                empty.className   = 'history-empty';
+                empty.textContent = 'No saved history yet.';
+                historyList.appendChild(empty);
+                return;
+            }
+
+            history.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'history-item';
+
+                const dateEl = document.createElement('div');
+                dateEl.className   = 'history-date';
+                dateEl.textContent = `${item.date} · ${item.lang}`;
+
+                const textEl = document.createElement('div');
+                textEl.className   = 'history-text';
+                textEl.textContent = item.text;
+
+                const actionsEl = document.createElement('div');
+                actionsEl.className = 'history-actions';
+
+                const copyHistBtn = document.createElement('button');
+                copyHistBtn.className   = 'action-btn';
+                copyHistBtn.textContent = 'Copy';
+                copyHistBtn.onclick = () => {
+                    navigator.clipboard.writeText(item.text)
+                        .then(() => showToast('Copied from history!'))
+                        .catch(() => showToast('Copy failed.', true));
+                };
+
+                const loadBtn = document.createElement('button');
+                loadBtn.className   = 'action-btn';
+                loadBtn.textContent = 'Load';
+                loadBtn.onclick = () => {
+                    fullTranscriptText = item.text;
+                    finalOutput.textContent = item.text;
+                    interimOutput.textContent = '';
+                    placeholder.style.display = 'none';
+                    updateStats();
+                    historyModal.classList.remove('show');
+                    showToast('Loaded from history');
+                };
+
+                actionsEl.appendChild(copyHistBtn);
+                actionsEl.appendChild(loadBtn);
+                div.appendChild(dateEl);
+                div.appendChild(textEl);
+                div.appendChild(actionsEl);
+                historyList.appendChild(div);
+            });
+        }
+
+        historyBtn.addEventListener('click', () => {
+            renderHistory();
+            historyModal.classList.add('show');
+        });
+        closeHistoryBtn.addEventListener('click', () => historyModal.classList.remove('show'));
+        historyModal.addEventListener('click', e => {
+            if (e.target === historyModal) historyModal.classList.remove('show');
+        });
+        // ─── Background Image Switcher ────────────────────────────────
+        // Check if user previously saved a background preference
+        const savedBg = localStorage.getItem('whisperAI_bg');
+        if (savedBg) {
+            document.body.style.backgroundImage = `url('${savedBg}')`;
+            bgSelect.value = savedBg;
+        }
+
+        // Change background when user selects a new one from the dropdown
+        bgSelect.addEventListener('change', (e) => {
+            const newBg = e.target.value;
+            document.body.style.backgroundImage = `url('${newBg}')`;
+            localStorage.setItem('whisperAI_bg', newBg); // Save choice
+            showToast('Background updated!');
+        });
+
+        // ─── Canvas resize ────────────────────────────────────────────
+        function resizeCanvas() {
+            const container = document.querySelector('.visualizer-container');
+            if (!container) return;
+            canvas.width  = container.offsetWidth;
+            canvas.height = container.offsetHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // ─── Page unload cleanup ──────────────────────────────────────
+        window.addEventListener('beforeunload', () => {
+            if (isRecording) {
+                try { recognition.stop(); } catch(_) {}
+            }
+            stopVisualizer();
+            stopTimer();
+        });
+
+    })();
+    </script>
+</body>
+</html>
